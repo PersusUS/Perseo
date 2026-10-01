@@ -55,8 +55,18 @@
   50% { opacity: 0.25; }
 }
 
+.movil-hora {
+  font-family: var(--mono);
+  font-size: var(--t-mini);
+  letter-spacing: 0.08em;
+  color: var(--fg);
+}
+
 .movil-titulo {
   flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 7px;
   font-family: var(--mono);
   font-size: var(--t-micro);
   letter-spacing: 0.3em;
@@ -81,10 +91,12 @@
 .movil-btn:hover { border-color: var(--fg); color: var(--fg); }
 .movil-btn.activo { border-color: var(--fg); color: var(--fg); background: var(--surface); }
 
+/* Sin borde: la pantalla de Instagram tapa este hueco entero, y un borde
+   asomaba como una línea blanca por el canto derecho. */
 .movil-pantalla {
   flex: 1;
   margin: 0 var(--movil-lado);
-  border: 1px solid var(--border);
+  background: #000;
   display: flex;
   align-items: center;
   justify-content: center;

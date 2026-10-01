@@ -16,6 +16,11 @@ export function siguiente(): Promise<void> {
   return invoke('movil_siguiente');
 }
 
+/** Enciende o apaga el paso solo al terminar cada reel. */
+export function auto(activo: boolean): Promise<void> {
+  return invoke('movil_auto', { activo });
+}
+
 /** Vuelve al principio de los reels. */
 export function inicio(): Promise<void> {
   return invoke('movil_inicio');

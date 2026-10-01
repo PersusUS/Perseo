@@ -7,16 +7,21 @@
  * arriba la barra con los botones, abajo la raya de inicio. Todo el borde
  * arrastra la ventana.
  *
- * **Scroll sin fin.** El feed de reels ya es infinito; lo que añade el marco
- * es el avance solo: cada `PASO_MS` baja al siguiente reel. Arranca encendido
- * —es lo que pidió el señor Persus— y se para con AUTO.
+ * **Scroll sin fin.** El feed de reels ya es infinito; lo que añade AUTO es
+ * pasar solo al siguiente cuando el que se ve termina. Eso lo hace el ayudante
+ * que corre dentro de Instagram (`src-tauri/src/movil_reels.js`); aquí solo
+ * está el interruptor. Arranca encendido —es lo que pidió el señor Persus—.
  */
 import React, { useCallback, useEffect, useState } from 'react';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import * as movil from '../lib/datos/movil';
 
-/** Lo que dura cada reel antes de pasar al siguiente en modo AUTO. */
-const PASO_MS = 15_000;
+/** Cada cuánto se le recuerda a la pantalla si AUTO está encendido: si
+ *  Instagram recarga, el ayudante nace encendido y olvidaría un «apagado». */
+const RECORDAR_MS = 3_000;
+
+const hora = () =>
+  new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
 
 function ventanaActual() {
   try {
@@ -29,11 +34,19 @@ function ventanaActual() {
 export const Movil: React.FC = () => {
   const [auto, setAuto] = useState(true);
 
+  const [ahora, setAhora] = useState(hora);
+
   useEffect(() => {
-    if (!auto) return;
-    const id = window.setInterval(() => { movil.siguiente().catch(() => {}); }, PASO_MS);
+    const decir = () => { movil.auto(auto).catch(() => {}); };
+    decir();
+    const id = window.setInterval(decir, RECORDAR_MS);
     return () => window.clearInterval(id);
   }, [auto]);
+
+  useEffect(() => {
+    const id = window.setInterval(() => setAhora(hora()), 10_000);
+    return () => window.clearInterval(id);
+  }, []);
 
   const siguiente = useCallback(() => {
     movil.siguiente().catch(() => {});
@@ -42,12 +55,14 @@ export const Movil: React.FC = () => {
   return (
     <div className="movil" data-tauri-drag-region>
       <div className="movil-barra" data-tauri-drag-region>
-        <span className="movil-punto" />
-        <span className="movil-titulo" data-tauri-drag-region>REELS</span>
+        <span className="movil-hora" data-tauri-drag-region>{ahora}</span>
+        <span className="movil-titulo" data-tauri-drag-region>
+          <span className="movil-punto" />REELS
+        </span>
         <div className="movil-botones">
           <button
             className={`movil-btn${auto ? ' activo' : ''}`}
-            title={auto ? 'Parar el avance solo' : `Pasar solo cada ${PASO_MS / 1000} s`}
+            title={auto ? 'Parar el paso solo' : 'Pasar solo al terminar cada reel'}
             onClick={() => setAuto(a => !a)}
           >
             AUTO

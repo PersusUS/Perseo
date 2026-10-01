@@ -116,6 +116,7 @@ pub fn run() {
             panel::corteza_parametros,
             movil::ventana_movil,
             movil::movil_siguiente,
+            movil::movil_auto,
             movil::movil_inicio,
             panel::panel_mensaje,
             panel::chat_sesiones,

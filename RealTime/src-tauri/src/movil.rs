@@ -48,34 +48,10 @@ const BORDE_LADO: f64 = 12.0;
 const BORDE_ARRIBA: f64 = 44.0;
 const BORDE_ABAJO: f64 = 40.0;
 
-/// Un móvil no enseña barra de desplazamiento; WebView2 sí, y se comía el
-/// borde derecho de los reels.
-const SIN_BARRA_JS: &str = r#"(() => {
-  const poner = () => {
-    const s = document.createElement('style');
-    s.textContent = '::-webkit-scrollbar{display:none!important}*{scrollbar-width:none!important}';
-    document.documentElement.appendChild(s);
-  };
-  if (document.documentElement) poner();
-  else document.addEventListener('DOMContentLoaded', poner);
-})();"#;
-
-/// Pasa al siguiente reel. Busca el contenedor que de verdad desplaza —el
-/// mayor de los que tienen barra— y baja una pantalla; el `scroll-snap` de
-/// Instagram hace el resto. Si cambia su maqueta, lo peor que pasa es que no
-/// se mueve: no hay nada que romper.
-const SIGUIENTE_JS: &str = r#"(() => {
-  const raiz = document.scrollingElement || document.documentElement;
-  let mejor = null;
-  for (const e of [raiz, ...document.querySelectorAll('main, section, div')]) {
-    if (e.scrollHeight - e.clientHeight < 200) continue;
-    const y = e === raiz ? 'auto' : getComputedStyle(e).overflowY;
-    if (y !== 'auto' && y !== 'scroll') continue;
-    if (!mejor || e.clientHeight > mejor.clientHeight) mejor = e;
-  }
-  const c = mejor || raiz;
-  c.scrollBy({ top: c.clientHeight, behavior: 'smooth' });
-})();"#;
+/// Lo que se mete en Instagram en cada carga: quita la barra y los carteles
+/// de «Abrir app», y lleva el AUTO que pasa de reel al terminar cada uno.
+/// Rust le habla con `eval` sobre `window.__perseoReels`. Ver el fichero.
+const AYUDANTE_JS: &str = include_str!("movil_reels.js");
 
 /// Dónde va la pantalla, dada la esquina del marco. En físicos: es lo que dan
 /// `outer_position` y el evento `Moved`.
@@ -134,7 +110,7 @@ fn montar_pantalla(marco: &WebviewWindow) -> Result<(), String> {
         .skip_taskbar(true)
         .always_on_top(true)
         .user_agent(AGENTE_IPHONE)
-        .initialization_script(SIN_BARRA_JS)
+        .initialization_script(AYUDANTE_JS)
         .owner(marco)
         .map_err(|e| e.to_string())?
         .build()
@@ -162,10 +138,22 @@ fn pantalla(app: &AppHandle) -> Result<WebviewWindow, String> {
         .ok_or_else(|| "El móvil no está abierto".to_string())
 }
 
-/// Baja al siguiente reel. Lo llama el botón del marco y su avance automático.
+/// Baja al siguiente reel. Lo llama el botón del marco.
 #[tauri::command]
 pub async fn movil_siguiente(app: AppHandle) -> Result<(), String> {
-    pantalla(&app)?.eval(SIGUIENTE_JS).map_err(|e| e.to_string())
+    pantalla(&app)?
+        .eval("window.__perseoReels && window.__perseoReels.siguiente()")
+        .map_err(|e| e.to_string())
+}
+
+/// Enciende o apaga el paso automático. El marco lo repite cada pocos
+/// segundos: si Instagram recarga la página, el ayudante nace encendido y
+/// así vuelve a saber lo que quiere el señor Persus.
+#[tauri::command]
+pub async fn movil_auto(app: AppHandle, activo: bool) -> Result<(), String> {
+    pantalla(&app)?
+        .eval(&format!("window.__perseoReels && window.__perseoReels.auto({activo})"))
+        .map_err(|e| e.to_string())
 }
 
 /// Vuelve al principio de los reels, venga de donde venga la pantalla.
