@@ -38,6 +38,7 @@ import {
 import { Proyectos } from './components/Proyectos';
 import { Escenografia, comoReloj, type Fase } from './components/Escenografia';
 import { Marco } from './components/Marco';
+import * as movil from './lib/datos/movil';
 import {
   IconCamera, IconCameraOff, IconMic, IconMicOff, IconPhone, IconPhoneOff,
 } from './components/Iconos';
@@ -147,6 +148,8 @@ function App() {
   // resto: aquí hace falta como estado —y no leyendo `defaultConfig`— porque
   // cambiarlo tiene que repintar la pantalla sin cerrar la aplicación.
   const [aspecto, setAspecto] = useState<AspectoLive>(defaultConfig.aspectoLive);
+  // La ventanita de los reels se puede quitar en Ajustes.
+  const [botonReels, setBotonReels] = useState(defaultConfig.botonReels);
   // Segundos que lleva abierta esta llamada. Cuenta desde que el enlace queda
   // conectado, no desde que se pulsa: entre las dos cosas hay una negociación
   // que a veces falla.
@@ -364,6 +367,7 @@ function App() {
       try {
         await cargarAjustesPersistidos();
         setAspecto(defaultConfig.aspectoLive);
+        setBotonReels(defaultConfig.botonReels);
         const clave = await puente.apiKey();
         defaultConfig.geminiApiKey = clave;
         if (!clave) addTranscript('system', 'No hay API Key configurada. Pulsa ⚙ para añadirla.');
@@ -856,6 +860,22 @@ function App() {
       {/* Lo que Perseo ve: la cámara en vivo y el JPEG que le llega del modelo.
           Son lecturas del borde; cada aspecto las coloca donde no estorban. */}
       <div className="pip-container">
+        {/* La ventanita de los reels (encargo del señor Persus, 2026-10-01):
+            abre el móvil con su Instagram en una ventana aparte que flota
+            encima. No toca la llamada. Ver src-tauri/src/movil.rs. */}
+        {botonReels && <button
+          className="movil-ventanita"
+          title="Abrir el móvil con los reels"
+          onClick={() => movil.abrir().catch(e => console.error('[movil]', e))}
+        >
+          <span className="movil-ventanita-pantalla">
+            <span className="movil-ventanita-tira">
+              <span /><span /><span /><span />
+            </span>
+          </span>
+          <span className="movil-ventanita-raya" />
+          <span className="pip-etiqueta">Reels</span>
+        </button>}
         {cameraStream && (
           <div className="camera-pip">
             <video ref={cameraVideoRef} autoPlay playsInline muted />
@@ -1003,6 +1023,7 @@ function App() {
           // Fuera de llamada el cambio se ve al momento; dentro no se toca la
           // sesión viva — la abrió el modo anterior y así se queda.
           onModoMicro={(modo) => { if (!isActive) micro.cambiarModo(modo); }}
+          onBotonReels={setBotonReels}
         />
       )}
     </div>

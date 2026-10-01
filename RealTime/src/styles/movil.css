@@ -1,0 +1,170 @@
+/* El móvil de los reels: el cuerpo del teléfono (components/Movil.tsx) y la
+   ventanita que lo abre desde el modo live (clases `movil-`).
+
+   Las medidas del hueco son las de `src-tauri/src/movil.rs`: allí se coloca la
+   webview de Instagram y aquí se dibuja el borde a su alrededor. Si cambia
+   uno, cambia el otro. Recto, como todo en la casa: nada redondeado. */
+
+:root {
+  --movil-lado: 12px;
+  --movil-arriba: 44px;
+  --movil-abajo: 40px;
+}
+
+.movil {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: #000;
+  border: 1px solid rgba(255, 255, 255, 0.671);
+  box-sizing: border-box;
+  user-select: none;
+}
+
+/* Las esquinas marcadas, la firma de .camera-pip y .pnl-hud. */
+.movil::before, .movil::after {
+  content: '';
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  pointer-events: none;
+}
+.movil::before { top: 4px; left: 4px; border-top: 1px solid var(--fg); border-left: 1px solid var(--fg); }
+.movil::after { bottom: 4px; right: 4px; border-bottom: 1px solid var(--fg); border-right: 1px solid var(--fg); }
+
+.movil-barra {
+  height: var(--movil-arriba);
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 var(--movil-lado) 0 calc(var(--movil-lado) + 6px);
+  box-sizing: border-box;
+}
+
+.movil-punto {
+  width: 6px;
+  height: 6px;
+  background: var(--fg);
+  animation: movil-latido 1.6s ease-in-out infinite;
+}
+
+@keyframes movil-latido {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+
+.movil-titulo {
+  flex: 1;
+  font-family: var(--mono);
+  font-size: var(--t-micro);
+  letter-spacing: 0.3em;
+  color: var(--fg-muted);
+}
+
+.movil-botones { display: flex; gap: 4px; }
+
+.movil-btn {
+  height: 22px;
+  min-width: 22px;
+  padding: 0 6px;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--fg-muted);
+  font-family: var(--mono);
+  font-size: var(--t-micro);
+  letter-spacing: 0.12em;
+  cursor: pointer;
+  transition: border-color var(--paso), color var(--paso);
+}
+.movil-btn:hover { border-color: var(--fg); color: var(--fg); }
+.movil-btn.activo { border-color: var(--fg); color: var(--fg); background: var(--surface); }
+
+.movil-pantalla {
+  flex: 1;
+  margin: 0 var(--movil-lado);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--mono);
+  font-size: var(--t-micro);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--fg-dim);
+}
+
+.movil-pie {
+  height: var(--movil-abajo);
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.movil-raya { width: 96px; height: 2px; background: rgba(255, 255, 255, 0.671); }
+
+/* ── La ventanita del modo live ─────────────────────────────────────────────
+   Un teléfono en miniatura junto a lo que Perseo ve: vive en .pip-container,
+   así que cada aspecto la cuelga donde ya cuelga la cámara. */
+
+.movil-ventanita {
+  position: relative;
+  width: 40px;
+  height: 72px;
+  padding: 0;
+  background: #000;
+  border: 1px solid var(--border);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  transition: border-color var(--paso), transform var(--paso);
+}
+.movil-ventanita:hover { border-color: var(--fg); transform: translateY(-2px); }
+
+.movil-ventanita-pantalla {
+  flex: 1;
+  margin: 6px 4px 3px;
+  border: 1px solid var(--border);
+  overflow: hidden;
+  position: relative;
+}
+
+/* Reels que suben sin parar: lo que hay detrás del botón, en pequeño. */
+.movil-ventanita-tira {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  animation: movil-tira 4.5s steps(3) infinite;
+}
+.movil-ventanita-tira span {
+  height: 100%;
+  flex: none;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(transparent 55%, rgba(255, 255, 255, 0.111));
+}
+
+@keyframes movil-tira {
+  from { transform: translateY(0); }
+  to { transform: translateY(-300%); }
+}
+
+.movil-ventanita-raya {
+  height: 1px;
+  width: 14px;
+  margin: 0 auto 4px;
+  background: var(--fg-muted);
+}
+
+/* La etiqueta no cabe dentro a este tamaño: va debajo, en pequeño. */
+.movil-ventanita .pip-etiqueta {
+  top: calc(100% + 5px);
+  bottom: auto;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 8px;
+  letter-spacing: 0.18em;
+}

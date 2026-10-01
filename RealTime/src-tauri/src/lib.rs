@@ -12,12 +12,14 @@
 //! - `panel.rs`    — los comandos `panel_*` y `chat_*` del panel y del chat.
 //! - `commands.rs` — pantalla, ajustes cifrados y biometría.
 //! - `bandeja.rs`  — el icono de la bandeja; cerrar la ventana la esconde.
+//! - `movil.rs`    — la ventana del móvil con los reels de Instagram.
 //! - `autollamada.rs` y `presencia.rs` — los dos marcadores en disco que
 //!   comunican esta app con los scripts de Python de `commands/`.
 
 mod autollamada;
 mod bandeja;
 mod commands;
+mod movil;
 mod nucleo;
 mod panel;
 mod presencia;
@@ -50,8 +52,16 @@ pub fn run() {
                 // apertura de proyecto acumularia una entrada diminuta para
                 // siempre. Las etiquetas de corteza empiezan por proyecto- o
                 // grafo-; las de Perseo, no.
+                // El móvil de los reels son dos ventanas: la pantalla sigue al
+                // marco cuando se arrastra. Ver movil.rs.
+                tauri::WindowEvent::Moved(esquina) if ventana.label() == movil::VENTANA => {
+                    movil::seguir(ventana, *esquina);
+                }
                 tauri::WindowEvent::Destroyed => {
                     let etiqueta = ventana.label();
+                    if etiqueta == movil::VENTANA {
+                        movil::cerrar_pantalla(ventana.app_handle());
+                    }
                     if etiqueta.starts_with("proyecto-") || etiqueta.starts_with("grafo-") {
                         if let Some(estado) = ventana
                             .app_handle()
@@ -104,6 +114,9 @@ pub fn run() {
             panel::ventana_proyecto,
             panel::ventana_grafo,
             panel::corteza_parametros,
+            movil::ventana_movil,
+            movil::movil_siguiente,
+            movil::movil_inicio,
             panel::panel_mensaje,
             panel::chat_sesiones,
             panel::chat_crear,

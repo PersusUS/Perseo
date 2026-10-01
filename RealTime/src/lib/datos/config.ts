@@ -103,6 +103,8 @@ interface PerseoConfig {
   modoMicro: ModoMicro;
   /** Silencio que cierra una frase, en ms. Ver SILENCIO_POR_DEFECTO_MS. */
   silencioMs: number;
+  /** Si el modo live enseña la ventanita de los reels. Ver components/Movil.tsx. */
+  botonReels: boolean;
 }
 
 export const defaultConfig: PerseoConfig = {
@@ -133,6 +135,7 @@ export const defaultConfig: PerseoConfig = {
   // nada que pulsar. El que trabaje con ruido alrededor lo cambia en Ajustes.
   modoMicro: 'manos-libres',
   silencioMs: SILENCIO_POR_DEFECTO_MS,
+  botonReels: true,
   // El centro de la mitad izquierda, a la altura de la cara: el mismo punto
   // para los tres aspectos hasta que él arrastre cada uno a su sitio.
   posicionRiel: {
@@ -203,7 +206,7 @@ export const SYSTEM_PROMPT_POR_DEFECTO = defaultConfig.systemPrompt;
 const VERSION_PROMPT = '2026-09-23-persus-solo-si-se-le-reconoce';
 
 /** Ajustes que se persisten en el almacén local que gestiona Rust. */
-const AJUSTES_PERSISTIDOS = ['voiceName', 'systemPrompt', 'saveHistoryEnabled', 'aspectoLive', 'pantallaAuto', 'identidadActivada', 'perfilPersus', 'posicionRiel', 'estiloHabitos', 'modoMicro', 'silencioMs'] as const;
+const AJUSTES_PERSISTIDOS = ['voiceName', 'systemPrompt', 'saveHistoryEnabled', 'aspectoLive', 'pantallaAuto', 'identidadActivada', 'perfilPersus', 'posicionRiel', 'estiloHabitos', 'modoMicro', 'silencioMs', 'botonReels'] as const;
 
 /**
  * Carga los ajustes guardados sobre la configuración por defecto.

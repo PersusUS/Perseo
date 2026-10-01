@@ -53,6 +53,8 @@ interface Props {
   /** Cambia la barra de controles al elegir el modo de micrófono. Con una
    *  llamada en curso la ventana lo ignora: la sesión viva sigue como nació. */
   onModoMicro?: (modo: ModoMicro) => void;
+  /** Al guardar: si el modo live enseña o no el botón de los reels. */
+  onBotonReels?: (ver: boolean) => void;
 }
 
 /** Los tres aspectos del modo live. Ver components/Escenografia.tsx. */
@@ -90,7 +92,7 @@ const VOCES: { valor: string; nombre: string; como: string }[] = [
 ];
 
 export const Settings: React.FC<Props> = ({
-  onClose, llamadaActiva = false, onAspecto, onEstiloHabitos, onModoMicro,
+  onClose, llamadaActiva = false, onAspecto, onEstiloHabitos, onModoMicro, onBotonReels,
 }) => {
   const [voice, setVoice] = useState(defaultConfig.voiceName);
   const [prompt, setPrompt] = useState(defaultConfig.systemPrompt);
@@ -104,6 +106,7 @@ export const Settings: React.FC<Props> = ({
   const [estiloHabitos, setEstiloHabitos] = useState<EstiloHabitos>(defaultConfig.estiloHabitos);
   const [modoMicro, setModoMicro] = useState<ModoMicro>(defaultConfig.modoMicro);
   const [silencioMs, setSilencioMs] = useState(defaultConfig.silencioMs);
+  const [botonReels, setBotonReels] = useState(defaultConfig.botonReels);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
 
@@ -276,6 +279,8 @@ export const Settings: React.FC<Props> = ({
       await guardarAjuste('estiloHabitos', estiloHabitos);
       await guardarAjuste('modoMicro', modoMicro);
       await guardarAjuste('silencioMs', silencioMs);
+      await guardarAjuste('botonReels', botonReels);
+      onBotonReels?.(botonReels);
       onClose();
     } catch (e) {
       setError(`No se pudo guardar: ${e}`);
@@ -392,6 +397,18 @@ export const Settings: React.FC<Props> = ({
                 </p>
               </>
             )}
+          </section>
+
+          <section className="ajustes-bloque">
+            <div className="ajustes-titulo">Reels</div>
+            <label className="ajustes-interruptor">
+              <input
+                type="checkbox"
+                checked={botonReels}
+                onChange={e => setBotonReels(e.target.checked)}
+              />
+              <span>Enseñar el botón de los reels en el modo live</span>
+            </label>
           </section>
 
           <section className="ajustes-bloque">

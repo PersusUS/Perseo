@@ -2,6 +2,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
 import { Corteza } from "./components/Corteza";
+import { Movil } from "./components/Movil";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import "./styles/globals.css";
 
@@ -13,10 +14,14 @@ import "./styles/globals.css";
  * etiqueta la inyecta Tauri de forma síncrona en páginas locales, así que el
  * reparto no espera a ninguna llamada. Fuera de Tauri (npm run dev en el
  * navegador) no hay etiqueta y se cae al lado de siempre.
+ *
+ * La tercera casa es `movil`: el cuerpo del teléfono de los reels, con
+ * Instagram en otra webview encima (ver src-tauri/src/movil.rs).
  */
-function queVentanaSoy(): "corteza" | "perseo" {
+function queVentanaSoy(): "corteza" | "movil" | "perseo" {
   try {
     const etiqueta = getCurrentWindow().label;
+    if (etiqueta === "movil") return "movil";
     return etiqueta.startsWith("proyecto-") || etiqueta.startsWith("grafo-")
       ? "corteza"
       : "perseo";
@@ -27,6 +32,6 @@ function queVentanaSoy(): "corteza" | "perseo" {
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
-    {queVentanaSoy() === "corteza" ? <Corteza /> : <App />}
+    {{ corteza: <Corteza />, movil: <Movil />, perseo: <App /> }[queVentanaSoy()]}
   </React.StrictMode>,
 );

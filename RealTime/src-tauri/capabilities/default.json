@@ -1,11 +1,12 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Capability for the main window and the corteza windows (projects and graph)",
+  "description": "Capability for the main window and the corteza windows (projects and graph) and the reels phone",
   "windows": [
     "main",
     "proyecto-*",
-    "grafo-*"
+    "grafo-*",
+    "movil"
   ],
   "permissions": [
     "core:default",
