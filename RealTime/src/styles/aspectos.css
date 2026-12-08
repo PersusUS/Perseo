@@ -599,9 +599,10 @@
 
 /* Y lo que Perseo ve sube arriba a la derecha: abajo vive la transcripción, y
    arriba no vive nadie. Alineado con el borde derecho de la cartela, por
-   debajo del riel de la ventana y dentro del marco. */
+   debajo del riel de la ventana y dentro del marco. A 46 px se montaba sobre
+   la raya del marco (y = 58); a 72 queda dentro y por encima del kanji. */
 .aspecto-cartel .pip-container {
-  top: 46px;
+  top: 72px;
   right: clamp(36px, 7vw, 120px);
   bottom: auto;
 }

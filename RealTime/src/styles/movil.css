@@ -7,17 +7,20 @@
 
 :root {
   --movil-lado: 12px;
-  --movil-arriba: 44px;
-  --movil-abajo: 40px;
+  --movil-arriba: 36px;
+  --movil-abajo: 64px;
 }
 
+/* El cuerpo. Doble trazo, como un canto de aluminio visto de frente: el de
+   fuera más claro, y uno tenue por dentro que hace de bisel. */
 .movil {
   position: fixed;
   inset: 0;
   display: flex;
   flex-direction: column;
   background: #000;
-  border: 1px solid rgba(255, 255, 255, 0.671);
+  border: 1px solid var(--fg-muted);
+  box-shadow: inset 0 0 0 3px #000, inset 0 0 0 4px var(--border);
   box-sizing: border-box;
   user-select: none;
 }
@@ -30,29 +33,25 @@
   height: 11px;
   pointer-events: none;
 }
-.movil::before { top: 4px; left: 4px; border-top: 1px solid var(--fg); border-left: 1px solid var(--fg); }
-.movil::after { bottom: 4px; right: 4px; border-bottom: 1px solid var(--fg); border-right: 1px solid var(--fg); }
+.movil::before { top: 7px; left: 7px; border-top: 1px solid var(--fg); border-left: 1px solid var(--fg); }
+.movil::after { bottom: 7px; right: 7px; border-bottom: 1px solid var(--fg); border-right: 1px solid var(--fg); }
 
-.movil-barra {
+/* Los botones del canto: rayas cortas pegadas al borde, por dentro. */
+.movil-canto { position: absolute; width: 2px; background: var(--fg-muted); }
+.movil-canto-vol { left: 1px; top: 128px; height: 30px; }
+.movil-canto-vol2 { left: 1px; top: 166px; height: 30px; }
+.movil-canto-encendido { right: 1px; top: 148px; height: 48px; }
+
+/* ── Arriba: la barra de estado ─────────────────────────────────────────── */
+
+.movil-estado {
   height: var(--movil-arriba);
   flex: none;
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  gap: 8px;
-  padding: 0 var(--movil-lado) 0 calc(var(--movil-lado) + 6px);
+  padding: 0 calc(var(--movil-lado) + 10px);
   box-sizing: border-box;
-}
-
-.movil-punto {
-  width: 6px;
-  height: 6px;
-  background: var(--fg);
-  animation: movil-latido 1.6s ease-in-out infinite;
-}
-
-@keyframes movil-latido {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.25; }
 }
 
 .movil-hora {
@@ -62,41 +61,68 @@
   color: var(--fg);
 }
 
-.movil-titulo {
-  flex: 1;
+/* La isla: recta, como todo en la casa, con la cámara dentro. */
+.movil-isla {
+  width: 76px;
+  height: 16px;
+  margin-top: 2px;
+  background: #0b0b0b;
+  border: 1px solid var(--border);
   display: flex;
   align-items: center;
-  gap: 7px;
-  font-family: var(--mono);
-  font-size: var(--t-micro);
-  letter-spacing: 0.3em;
-  color: var(--fg-muted);
+  justify-content: flex-end;
+  padding-right: 6px;
+  box-sizing: border-box;
+}
+.movil-isla-camara { width: 5px; height: 5px; border: 1px solid var(--fg-dim); box-sizing: border-box; }
+
+.movil-cobertura {
+  justify-self: end;
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
 }
 
-.movil-botones { display: flex; gap: 4px; }
+/* Cuatro barras de cobertura, de menos a más. */
+.movil-senal { display: flex; align-items: flex-end; gap: 1px; height: 9px; }
+.movil-senal i { display: block; width: 2px; background: var(--fg); }
+.movil-senal i:nth-child(1) { height: 3px; }
+.movil-senal i:nth-child(2) { height: 5px; }
+.movil-senal i:nth-child(3) { height: 7px; }
+.movil-senal i:nth-child(4) { height: 9px; }
 
-.movil-btn {
-  height: 22px;
-  min-width: 22px;
-  padding: 0 6px;
-  background: transparent;
-  border: 1px solid var(--border);
-  color: var(--fg-muted);
-  font-family: var(--mono);
-  font-size: var(--t-micro);
-  letter-spacing: 0.12em;
-  cursor: pointer;
-  transition: border-color var(--paso), color var(--paso);
+/* La batería: caja, carga dentro y el borne a la derecha. */
+.movil-bateria {
+  position: relative;
+  width: 18px;
+  height: 9px;
+  border: 1px solid var(--fg-muted);
+  padding: 1px;
+  box-sizing: border-box;
 }
-.movil-btn:hover { border-color: var(--fg); color: var(--fg); }
-.movil-btn.activo { border-color: var(--fg); color: var(--fg); background: var(--surface); }
+.movil-bateria::after {
+  content: '';
+  position: absolute;
+  right: -3px;
+  top: 2px;
+  width: 2px;
+  height: 3px;
+  background: var(--fg-muted);
+}
+.movil-bateria i { display: block; width: 75%; height: 100%; background: var(--fg); }
 
-/* Sin borde: la pantalla de Instagram tapa este hueco entero, y un borde
-   asomaba como una línea blanca por el canto derecho. */
+/* ── El hueco ───────────────────────────────────────────────────────────── */
+
+/* Sin borde dentro del hueco: lo tapa entero la pantalla de Instagram, y
+   cualquier cosa dibujada ahí asoma por los cantos. El filo va por fuera, con
+   `outline`, a dos píxeles: lo justo para que la pantalla parezca encajada en
+   el cuerpo y no pegada encima. */
 .movil-pantalla {
   flex: 1;
   margin: 0 var(--movil-lado);
   background: #000;
+  outline: 1px solid var(--border);
+  outline-offset: 2px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -107,12 +133,53 @@
   color: var(--fg-dim);
 }
 
-.movil-pie {
+/* ── Abajo: la barbilla con los mandos ──────────────────────────────────── */
+
+.movil-barbilla {
   height: var(--movil-abajo);
   flex: none;
   display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-bottom: 10px;
+  box-sizing: border-box;
+}
+
+.movil-mandos { display: flex; gap: 6px; }
+
+.movil-btn {
+  height: 24px;
+  min-width: 30px;
+  padding: 0 8px;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--fg-muted);
+  font-family: var(--mono);
+  font-size: var(--t-micro);
+  letter-spacing: 0.12em;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: border-color var(--paso), color var(--paso), background var(--paso);
+}
+.movil-btn:hover { border-color: var(--fg); color: var(--fg); }
+.movil-btn.activo { border-color: var(--fg); color: var(--fg); background: var(--surface); }
+
+/* El punto de estado de AUTO: el único color del móvil, como manda la casa
+   (el color, solo en los puntos de estado). Late mientras pasa solo. */
+.movil-estado-punto { width: 6px; height: 6px; background: var(--fg-dim); }
+.movil-btn-auto.activo .movil-estado-punto {
+  background: #4ade80;
+  animation: movil-latido 1.6s ease-in-out infinite;
+}
+
+@keyframes movil-latido {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
 }
 
 .movil-raya { width: 96px; height: 2px; background: rgba(255, 255, 255, 0.671); }
@@ -127,7 +194,9 @@
   height: 72px;
   padding: 0;
   background: #000;
-  border: 1px solid var(--border);
+  /* Un punto más claro que el resto de cajas: con --border, en «mando» y
+     «cartel», donde no hay degradado detrás, se leía como un hueco vacío. */
+  border: 1px solid var(--fg-muted);
   cursor: pointer;
   display: flex;
   flex-direction: column;
@@ -140,8 +209,24 @@
   flex: 1;
   margin: 6px 4px 3px;
   border: 1px solid var(--border);
+  background: #050505;
   overflow: hidden;
   position: relative;
+}
+
+/* El ▶ dice «vídeo» sin texto. Las rayas solas, a 40 px, no decían nada: en
+   dos de los tres aspectos el botón parecía una caja rota. */
+.movil-ventanita-pantalla::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 1;
+  transform: translate(-35%, -50%);
+  border-left: 8px solid var(--fg);
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+  opacity: 0.86;
 }
 
 /* Reels que suben sin parar: lo que hay detrás del botón, en pequeño. */
@@ -156,7 +241,7 @@
   height: 100%;
   flex: none;
   border-bottom: 1px solid var(--border);
-  background: linear-gradient(transparent 55%, rgba(255, 255, 255, 0.111));
+  background: linear-gradient(transparent 45%, rgba(255, 255, 255, 0.161));
 }
 
 @keyframes movil-tira {

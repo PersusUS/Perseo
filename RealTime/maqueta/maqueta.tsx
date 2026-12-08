@@ -13,7 +13,7 @@
  *
  * Qué pantalla se sirve lo decide la almohadilla de la dirección, no un cambio
  * de fichero: el panel en `/`, el corcho de tareas en `#tareas`, los hábitos en
- * `#habitos` y `#habitos-plantilla`
+ * `#habitos` y `#habitos-plantilla`, el móvil de los reels en `#movil`
  * —que son la misma pantalla en sus dos aires y por eso están las dos, para
  * poder comprobar de un vistazo que un color nuevo se declaró en los dos
  * bloques de variables y no solo en el negro—.
@@ -22,6 +22,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 
 import { Habitos } from "../src/components/Habitos";
+import { Movil } from "../src/components/Movil";
 import { Panel } from "../src/components/Panel";
 import { Tareas } from "../src/components/Tareas";
 import "../src/styles/globals.css";
@@ -78,6 +79,32 @@ function sembrar() {
   localStorage.setItem(CLAVE, JSON.stringify({ habitos, meses: { [k]: { marcas, animo, motivacion } } }));
 }
 
+/** El marco del móvil al tamaño de su ventana, con un reel de mentira en el
+ *  hueco. En la app, Instagram es otra ventana que Rust pone encima; aquí es
+ *  un rectángulo gris colocado con las mismas medidas (las `--movil-*`), así
+ *  que si el hueco y el rectángulo no casan, tampoco casarán en la app. El
+ *  `transform` hace que el `position: fixed` del marco cuente desde esta caja
+ *  y no desde la página. */
+function MovilDeMentira() {
+  return (
+    <div style={{ display: "grid", placeItems: "center", height: "100%" }}>
+      <div style={{ position: "relative", width: 360, height: 760, transform: "translateZ(0)" }}>
+        <Movil />
+        <div
+          style={{
+            position: "absolute",
+            left: "var(--movil-lado)",
+            right: "var(--movil-lado)",
+            top: "var(--movil-arriba)",
+            bottom: "var(--movil-abajo)",
+            background: "linear-gradient(160deg, #3a3a3a, #111 60%, #222)",
+          }}
+        />
+      </div>
+    </div>
+  );
+}
+
 function Maqueta() {
   const [ruta, setRuta] = React.useState(location.hash);
   React.useEffect(() => {
@@ -86,6 +113,7 @@ function Maqueta() {
     return () => removeEventListener("hashchange", cambio);
   }, []);
 
+  if (ruta.startsWith("#movil")) return <MovilDeMentira />;
   if (ruta.startsWith("#tareas")) return <Tareas onCerrar={() => {}} />;
   if (ruta.startsWith("#habitos")) {
     sembrar();

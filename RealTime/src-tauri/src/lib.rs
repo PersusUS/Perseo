@@ -28,6 +28,9 @@ use tauri::Manager;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // Antes de crear ninguna ventana: WebView2 lee sus argumentos al arrancar
+    // el navegador, que es uno para todas. Ver movil.rs.
+    movil::preparar_webview2();
     tauri::Builder::default()
         .setup(|app| {
             bandeja::instalar(app.handle())?;
@@ -54,8 +57,8 @@ pub fn run() {
                 // grafo-; las de Perseo, no.
                 // El móvil de los reels son dos ventanas: la pantalla sigue al
                 // marco cuando se arrastra. Ver movil.rs.
-                tauri::WindowEvent::Moved(esquina) if ventana.label() == movil::VENTANA => {
-                    movil::seguir(ventana, *esquina);
+                tauri::WindowEvent::Moved(_) if ventana.label() == movil::VENTANA => {
+                    movil::seguir(ventana);
                 }
                 tauri::WindowEvent::Destroyed => {
                     let etiqueta = ventana.label();

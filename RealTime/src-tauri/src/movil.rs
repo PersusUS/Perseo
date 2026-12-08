@@ -43,18 +43,56 @@ AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1
 // Medidas en píxeles lógicos. El hueco de la pantalla tiene que coincidir con
 // el que dibuja `styles/movil.css` (`--movil-*`): si cambia uno, cambia el otro.
 const ANCHO: f64 = 360.0;
-const ALTO: f64 = 740.0;
+const ALTO: f64 = 760.0;
 const BORDE_LADO: f64 = 12.0;
-const BORDE_ARRIBA: f64 = 44.0;
-const BORDE_ABAJO: f64 = 40.0;
+const BORDE_ARRIBA: f64 = 36.0;
+const BORDE_ABAJO: f64 = 64.0;
+/// Hueco entre el móvil y el canto derecho de la pantalla.
+const MARGEN_DERECHO: f64 = 48.0;
 
 /// Lo que se mete en Instagram en cada carga: quita la barra y los carteles
 /// de «Abrir app», y lleva el AUTO que pasa de reel al terminar cada uno.
 /// Rust le habla con `eval` sobre `window.__perseoReels`. Ver el fichero.
 const AYUDANTE_JS: &str = include_str!("movil_reels.js");
 
-/// Dónde va la pantalla, dada la esquina del marco. En físicos: es lo que dan
-/// `outer_position` y el evento `Moved`.
+/// Sin decodificar vídeo por la gráfica. Medido el 2026-10-04 depurando la
+/// pantalla por CDP: con la decodificación D3D11 de serie, el primer reel se
+/// quedaba congelado a los ~3 s durante 8-10 s (`DECODER_UNDERFLOW` con 11 s
+/// ya descargados), justo cuando Instagram mete otros ocho `<video>` para
+/// precargar; luego volvía a pararse. Con el decodificador de software, cero
+/// parones y un fotograma perdido en 25 s. Un 720p en H.264 no le cuesta nada
+/// a la CPU de este equipo.
+const SIN_DECODIFICAR_POR_GPU: &str = "--disable-accelerated-video-decode";
+
+/// Mete `SIN_DECODIFICAR_POR_GPU` en los argumentos de WebView2.
+///
+/// Va por la variable de entorno y no por `additional_browser_args` de la
+/// ventana porque todas las ventanas de la app comparten un mismo navegador:
+/// si una pide argumentos distintos de los del navegador ya abierto, WebView2
+/// se niega a crearla. La variable vale para todas. A la ventana principal no
+/// le afecta: su único vídeo es la cámara, que llega en crudo y no se
+/// decodifica. Si la variable ya trae algo (p. ej. un puerto de depuración),
+/// se respeta y se añade detrás.
+pub fn preparar_webview2() {
+    const VARIABLE: &str = "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS";
+    let actual = std::env::var(VARIABLE).unwrap_or_default();
+    if actual.contains(SIN_DECODIFICAR_POR_GPU) {
+        return;
+    }
+    let nuevo = if actual.trim().is_empty() {
+        SIN_DECODIFICAR_POR_GPU.to_string()
+    } else {
+        format!("{actual} {SIN_DECODIFICAR_POR_GPU}")
+    };
+    std::env::set_var(VARIABLE, nuevo);
+}
+
+/// Dónde va la pantalla, dada la esquina del área de cliente del marco, en
+/// físicos. Tiene que ser `inner_position` y no `outer_position`: el marco,
+/// aunque no tenga bordes, conserva en Windows uno invisible de 9 px a la
+/// izquierda (y 1 px arriba) para la sombra, y contando desde fuera la
+/// pantalla quedaba torcida hacia la izquierda, con una franja de marco de
+/// 5 px a un lado y de 23 px al otro.
 fn sitio_pantalla(marco: PhysicalPosition<i32>, escala: f64) -> PhysicalPosition<i32> {
     PhysicalPosition::new(
         marco.x + (BORDE_LADO * escala).round() as i32,
@@ -72,6 +110,7 @@ pub async fn ventana_movil(app: AppHandle) -> Result<(), String> {
         return Ok(());
     }
 
+    let (x, y) = sitio_marco(&app);
     let marco = tauri::WebviewWindowBuilder::new(&app, VENTANA, WebviewUrl::App("index.html".into()))
         .title("Reels")
         .inner_size(ANCHO, ALTO)
@@ -81,7 +120,7 @@ pub async fn ventana_movil(app: AppHandle) -> Result<(), String> {
         // primer clic en la llamada lo mandaría detrás y no habría forma de
         // volver a él sin la barra de tareas.
         .always_on_top(true)
-        .center()
+        .position(x, y)
         .focused(true)
         .build()
         .map_err(|e| e.to_string())?;
@@ -94,9 +133,31 @@ pub async fn ventana_movil(app: AppHandle) -> Result<(), String> {
     Ok(())
 }
 
+/// Dónde nace el marco, en lógicos: pegado a la derecha y centrado en alto.
+/// Antes nacía en el centro, justo encima de la cara de Perseo, que es lo que
+/// oscila al hablar y lo único del modo live que hay que ver siempre. Se mide
+/// en el monitor de la ventana principal (si no, en el primario) y en su área
+/// de trabajo, para no meterse bajo la barra de tareas.
+fn sitio_marco(app: &AppHandle) -> (f64, f64) {
+    let monitor = app
+        .get_webview_window("main")
+        .and_then(|v| v.current_monitor().ok().flatten())
+        .or_else(|| app.primary_monitor().ok().flatten());
+    let Some(monitor) = monitor else {
+        return (0.0, 0.0);
+    };
+    let escala = monitor.scale_factor();
+    let area = monitor.work_area();
+    let (izq, arriba) = (area.position.x as f64 / escala, area.position.y as f64 / escala);
+    let (ancho, alto) = (area.size.width as f64 / escala, area.size.height as f64 / escala);
+    let x = izq + (ancho - ANCHO - MARGEN_DERECHO).max(0.0);
+    let y = arriba + ((alto - ALTO) / 2.0).max(0.0);
+    (x, y)
+}
+
 fn montar_pantalla(marco: &WebviewWindow) -> Result<(), String> {
     let escala = marco.scale_factor().map_err(|e| e.to_string())?;
-    let esquina = marco.outer_position().map_err(|e| e.to_string())?;
+    let esquina = marco.inner_position().map_err(|e| e.to_string())?;
     let sitio = sitio_pantalla(esquina, escala);
     let destino: tauri::Url = REELS.parse().map_err(|e| format!("URL invalida: {e}"))?;
 
@@ -119,9 +180,11 @@ fn montar_pantalla(marco: &WebviewWindow) -> Result<(), String> {
 }
 
 /// El marco se ha movido: la pantalla va detrás. Lo llama `lib.rs` con el
-/// evento `Moved` de la ventana `movil`.
-pub fn seguir(marco: &tauri::Window, esquina: PhysicalPosition<i32>) {
-    if let (Some(pantalla), Ok(escala)) = (marco.app_handle().get_webview_window(PANTALLA), marco.scale_factor()) {
+/// evento `Moved` de la ventana `movil`. No usa la posición que trae el
+/// evento, que es la de fuera (ver `sitio_pantalla`).
+pub fn seguir(marco: &tauri::Window) {
+    let pantalla = marco.app_handle().get_webview_window(PANTALLA);
+    if let (Some(pantalla), Ok(escala), Ok(esquina)) = (pantalla, marco.scale_factor(), marco.inner_position()) {
         let _ = pantalla.set_position(sitio_pantalla(esquina, escala));
     }
 }
