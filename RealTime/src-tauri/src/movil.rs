@@ -161,7 +161,7 @@ fn montar_pantalla(marco: &WebviewWindow) -> Result<(), String> {
     let sitio = sitio_pantalla(esquina, escala);
     let destino: tauri::Url = REELS.parse().map_err(|e| format!("URL invalida: {e}"))?;
 
-    tauri::WebviewWindowBuilder::new(marco.app_handle(), PANTALLA, WebviewUrl::External(destino))
+    let constructor = tauri::WebviewWindowBuilder::new(marco.app_handle(), PANTALLA, WebviewUrl::External(destino))
         .title("Reels")
         .inner_size(ANCHO - 2.0 * BORDE_LADO, ALTO - BORDE_ARRIBA - BORDE_ABAJO)
         .position(sitio.x as f64 / escala, sitio.y as f64 / escala)
@@ -171,11 +171,15 @@ fn montar_pantalla(marco: &WebviewWindow) -> Result<(), String> {
         .skip_taskbar(true)
         .always_on_top(true)
         .user_agent(AGENTE_IPHONE)
-        .initialization_script(AYUDANTE_JS)
-        .owner(marco)
-        .map_err(|e| e.to_string())?
-        .build()
-        .map_err(|e| e.to_string())?;
+        .initialization_script(AYUDANTE_JS);
+    // `owner` solo existe en Windows (la ventana dueña la arrastra consigo y no
+    // sale en la barra). En Linux y macOS lo más parecido es `parent`, que
+    // también la mantiene encima del marco.
+    #[cfg(windows)]
+    let constructor = constructor.owner(marco).map_err(|e| e.to_string())?;
+    #[cfg(not(windows))]
+    let constructor = constructor.parent(marco).map_err(|e| e.to_string())?;
+    constructor.build().map_err(|e| e.to_string())?;
     Ok(())
 }
 
